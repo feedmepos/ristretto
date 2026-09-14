@@ -181,3 +181,28 @@ func BenchmarkAllocate(b *testing.B) {
 	b.StopTimer()
 	b.Logf("%s", a)
 }
+
+// TestAllocateSecondBufferDoesNotOverlap guards against a 32-bit regression:
+// when the first buffer fills up, Allocator.compIdx must advance to the next
+// buffer index in its upper 32 bits. Computing that shift in `int` truncates
+// to zero on 32-bit platforms and sends subsequent allocations back to the
+// start of buffer 0, silently overwriting live data.
+func TestAllocateSecondBufferDoesNotOverlap(t *testing.T) {
+	a := NewAllocator(1<<20, "test")
+	defer a.Release()
+
+	first := a.Allocate(4096)
+	marker := []byte("BLOCK-0")
+	copy(first, marker)
+
+	// Allocate enough to exhaust buffer 0 and roll into buffer 1.
+	for i := 0; i < 400; i++ {
+		buf := a.Allocate(4096)
+		require.NotEqual(t, unsafe.Pointer(&first[0]), unsafe.Pointer(&buf[0]),
+			"allocation %d aliases the first allocation", i)
+		for j := range buf {
+			buf[j] = 0xEE
+		}
+	}
+	require.Equal(t, marker, first[:len(marker)], "first allocation was overwritten")
+}
