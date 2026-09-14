@@ -14,7 +14,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dgraph-io/ristretto/v2/sim"
+	"github.com/feedmepos/ristretto/v2/sim"
 	"github.com/stretchr/testify/require"
 )
 

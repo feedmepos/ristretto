@@ -10,7 +10,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/dgraph-io/ristretto/v2/z"
+	"github.com/feedmepos/ristretto/v2/z"
 )
 
 const (

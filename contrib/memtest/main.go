@@ -18,7 +18,7 @@ import (
 
 	"github.com/dustin/go-humanize"
 
-	"github.com/dgraph-io/ristretto/v2/z"
+	"github.com/feedmepos/ristretto/v2/z"
 )
 
 type S struct {
