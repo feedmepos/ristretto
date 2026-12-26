@@ -158,6 +158,7 @@ func (t *Tree) Close() error {
 	if t == nil {
 		return nil
 	}
+	t.data = nil // It points into the buffer.
 	return t.buffer.Release()
 }
 

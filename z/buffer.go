@@ -520,6 +520,7 @@ func (b *Buffer) Release() error {
 		if b.mmapFile == nil {
 			return nil
 		}
+		b.buf = nil // It points into the mapping, which Close removes.
 		path := b.mmapFile.Fd.Name()
 		if err := b.mmapFile.Close(-1); err != nil {
 			return errors.Join(err, fmt.Errorf("while closing file: %s", path))
