@@ -144,11 +144,17 @@ func (m *MmapFile) AllocateSlice(sz, offset int) ([]byte, int, error) {
 	return m.Data[start : start+sz], start + sz, nil
 }
 
+// Sync writes the mapped data to the disk and returns when it is there. Use it
+// rather than Msync(m.Data): on Windows, Msync alone leaves the data in the
+// system's cache, and a power cut then loses it.
 func (m *MmapFile) Sync() error {
 	if m == nil {
 		return nil
 	}
-	return Msync(m.Data)
+	if err := Msync(m.Data); err != nil {
+		return err
+	}
+	return flushFile(m.Fd)
 }
 
 func (m *MmapFile) Delete() error {

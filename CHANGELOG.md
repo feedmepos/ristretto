@@ -14,6 +14,8 @@ adhere to [Semantic Versioning](http://semver.org/spec/v2.0.0.html) starting v1.
 **Fixed**
 
 - Switch from using a sync.Waitgroup, to closing a channel of struct{} (#442)
+- `MmapFile.Sync` and `Msync` flush on Windows. They returned success without doing anything, so
+  mapped data could be missing after a power cut (ITS-003475)
 
 ## [v2.0.1] - 2024-12-11
 
