@@ -72,6 +72,20 @@ func TestMmapFileSyncWritesTheFile(t *testing.T) {
 	require.EqualValues(t, size, validDataLength(t, path))
 }
 
+// The valid data length does not tell whether Sync also flushed the disk's cache:
+// FlushViewOfFile alone moves it. That second step needs the file handle and the
+// first does not, so with the handle closed only the second can fail.
+func TestMmapFileSyncFlushesTheFileHandle(t *testing.T) {
+	mf, err := OpenMmapFile(filepath.Join(t.TempDir(), "data"), os.O_CREATE|os.O_RDWR, 4096)
+	require.ErrorIs(t, err, NewFile)
+	defer func() { require.NoError(t, Munmap(mf.Data)) }()
+
+	mf.Data[0] = 0xAB
+	require.NoError(t, mf.Fd.Close())
+	require.NoError(t, Msync(mf.Data))
+	require.ErrorIs(t, mf.Sync(), os.ErrClosed)
+}
+
 func TestMmapFileSyncReadOnlyAndEmpty(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "data")
 	require.NoError(t, os.WriteFile(path, []byte("content"), 0600))
