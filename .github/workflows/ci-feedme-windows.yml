@@ -4,7 +4,7 @@ name: ci-feedme-windows
 on:
   pull_request:
     branches:
-      - fix/**
+      - release/feedme
 
 permissions:
   contents: read
