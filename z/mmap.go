@@ -27,7 +27,8 @@ func Madvise(b []byte, readahead bool) error {
 	return madvise(b, readahead)
 }
 
-// Msync would call sync on the mmapped data.
+// Msync would call sync on the mmapped data. On Windows it does not wait for the
+// disk; use MmapFile.Sync for data that must survive a power cut.
 func Msync(b []byte) error {
 	return msync(b)
 }

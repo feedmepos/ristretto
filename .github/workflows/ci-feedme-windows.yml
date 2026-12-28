@@ -1,0 +1,22 @@
+name: ci-feedme-windows
+
+# Runs for the FeedMe release line, which the upstream workflows do not cover.
+on:
+  pull_request:
+    branches:
+      - fix/**
+
+permissions:
+  contents: read
+
+jobs:
+  mmap:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      # TestGetPath expects Unix paths.
+      - run: go test -count=1 -v -skip "^TestGetPath$" ./z
