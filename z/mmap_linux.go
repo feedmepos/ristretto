@@ -17,19 +17,31 @@ import (
 
 // mmap uses the mmap system call to memory-map a file. If writable is true,
 // memory protection of the pages is set so that they may be written to as well.
+//
+// It does not use unix.Mmap: that records every mapping in a map whose key is a pointer to the
+// mapping's last byte, and only unix.Munmap and unix.Mremap take the entry out again. This package
+// remaps and unmaps with the raw system calls, so the entries stayed forever. Once the Go heap grows
+// into an address range that such an entry still points to, the garbage collector stops the process
+// with "found bad pointer in Go heap".
 func mmap(fd *os.File, writable bool, size int64) ([]byte, error) {
 	mtype := unix.PROT_READ
 	if writable {
 		mtype |= unix.PROT_WRITE
 	}
-	return unix.Mmap(int(fd.Fd()), 0, int(size), mtype, unix.MAP_SHARED)
+	if size <= 0 || int64(int(size)) != size {
+		return nil, unix.EINVAL
+	}
+	ptr, err := unix.MmapPtr(int(fd.Fd()), 0, nil, uintptr(size), mtype, unix.MAP_SHARED)
+	if err != nil {
+		return nil, err
+	}
+	return unsafe.Slice((*byte)(ptr), int(size)), nil
 }
 
 // munmap unmaps a previously mapped slice.
 //
-// unix.Munmap maintains an internal list of mmapped addresses, and only calls munmap
-// if the address is present in that list. If we use mremap, this list is not updated.
-// To bypass this, we call munmap ourselves.
+// unix.Munmap only unmaps what unix.Mmap recorded, and mmap above does not record anything. So we
+// call munmap ourselves. The caller must not keep data, or any slice of it, after this.
 func munmap(data []byte) error {
 	if len(data) == 0 || len(data) != cap(data) {
 		return unix.EINVAL

@@ -157,6 +157,14 @@ func (m *MmapFile) Sync() error {
 	return flushFile(m.Fd)
 }
 
+// unmap unmaps the file and drops the reference to the mapping. The address range can become part of
+// the Go heap at any time after that, and the garbage collector does not accept a pointer into it.
+func (m *MmapFile) unmap() error {
+	data := m.Data
+	m.Data = nil
+	return Munmap(data)
+}
+
 func (m *MmapFile) Delete() error {
 	// Badger can set the m.Data directly, without setting any Fd. In that case, this should be a
 	// NOOP.
@@ -164,10 +172,9 @@ func (m *MmapFile) Delete() error {
 		return nil
 	}
 
-	if err := Munmap(m.Data); err != nil {
+	if err := m.unmap(); err != nil {
 		return fmt.Errorf("while munmap file: %s, error: %v\n", m.Fd.Name(), err)
 	}
-	m.Data = nil
 	if err := m.Fd.Truncate(0); err != nil {
 		return fmt.Errorf("while truncate file: %s, error: %v\n", m.Fd.Name(), err)
 	}
@@ -187,7 +194,7 @@ func (m *MmapFile) Close(maxSz int64) error {
 	if err := m.Sync(); err != nil {
 		return fmt.Errorf("while sync file: %s, error: %v\n", m.Fd.Name(), err)
 	}
-	if err := Munmap(m.Data); err != nil {
+	if err := m.unmap(); err != nil {
 		return fmt.Errorf("while munmap file: %s, error: %v\n", m.Fd.Name(), err)
 	}
 	if maxSz >= 0 {
