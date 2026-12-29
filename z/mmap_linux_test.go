@@ -12,6 +12,7 @@ import (
 	"runtime/debug"
 	"strconv"
 	"testing"
+	"unsafe"
 
 	"github.com/stretchr/testify/require"
 	"golang.org/x/sys/unix"
@@ -74,14 +75,15 @@ func reuseUnmappedRange(t *testing.T) {
 		arena  = 4 << 20 // The Go heap of a 32-bit process grows in blocks of this size.
 		mapped = 8 * arena
 	)
-	// The kernel places a mapping directly below the previous one. Leave one that starts at an arena
-	// boundary, so that the files below it end at one.
-	anchor, err := unix.MmapPtr(-1, 0, nil, 2*arena, unix.PROT_NONE, unix.MAP_PRIVATE|unix.MAP_ANON)
+	// The next mapping goes directly below the previous one or, under some emulators, directly above
+	// it. Leave one that starts and ends at an arena boundary, so that the files end at one either way.
+	anchor, err := unix.MmapPtr(-1, 0, nil, 3*arena, unix.PROT_NONE, unix.MAP_PRIVATE|unix.MAP_ANON)
 	require.NoError(t, err)
 	unaligned := (arena - uintptr(anchor)%arena) % arena
 	if unaligned > 0 {
 		require.NoError(t, unix.MunmapPtr(anchor, unaligned))
 	}
+	require.NoError(t, unix.MunmapPtr(unsafe.Add(anchor, unaligned+2*arena), arena-unaligned))
 
 	dir := t.TempDir()
 	var files []*MmapFile
