@@ -17,6 +17,8 @@ adhere to [Semantic Versioning](http://semver.org/spec/v2.0.0.html) starting v1.
 - Linux and Android: keep no pointer to a file mapping after it is remapped or unmapped. The garbage
   collector could stop the process with "found bad pointer in Go heap" once the Go heap reused the
   address range.
+- `MmapFile.Sync` and `Msync` flush on Windows. They returned success without doing anything, so
+  mapped data could be missing after a power cut (ITS-003475)
 
 ## [v2.0.1] - 2024-12-11
 
